@@ -1,0 +1,43 @@
+# Dynamic client registration through the ingress gateway.
+#
+# Keycloak's registration endpoint takes two kinds of bearer token:
+#   - the initial access token an admin creates (to register a client)
+#   - the registration access token Keycloak returns (to read, update, delete it)
+# Both are JWTs with the demo realm as issuer, but signed with the realm's HMAC
+# key (HS512), which the JWKS does not publish. The gateway's RequestAuthentication
+# (demo-jwt-validation) sees a known issuer, cannot find the key and answers
+# 401 "Jwks doesn't have key to match kid or alg from Jwt" before Keycloak sees
+# the request.
+#
+# This turns off jwt_authn for that one route only (named
+# keycloak-client-registration in the keycloak VirtualService). Nothing goes
+# unchecked: Keycloak verifies these tokens itself, and the gateway's rbac filter
+# still applies (keycloak.localhost is allowed by host). Every other route,
+# including api.localhost and Keycloak's admin API, still validates bearer tokens.
+#
+# Check:  istioctl proxy-config route deploy/istio-ingressgateway -n istio-system -o json \
+#           | grep -A3 keycloak-client-registration
+apiVersion: networking.istio.io/v1alpha3
+kind: EnvoyFilter
+metadata:
+  name: client-registration-skip-jwt
+  namespace: istio-system
+spec:
+  workloadSelector:
+    labels:
+      istio: ingressgateway
+  configPatches:
+    - applyTo: HTTP_ROUTE
+      match:
+        context: GATEWAY
+        routeConfiguration:
+          vhost:
+            route:
+              name: keycloak-client-registration
+      patch:
+        operation: MERGE
+        value:
+          typed_per_filter_config:
+            envoy.filters.http.jwt_authn:
+              "@type": type.googleapis.com/envoy.extensions.filters.http.jwt_authn.v3.PerRouteConfig
+              disabled: true

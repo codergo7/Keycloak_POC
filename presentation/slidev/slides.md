@@ -1717,3 +1717,63 @@ When the laptop sleeps, the mesh certificates expire, and every request gets a 5
 
 And the Keycloak admin console sends master-realm tokens through the same gateway, so the gateway has to trust that issuer too, or the console gets a 401.
 -->
+
+---
+clicks: 6
+routeAlias: b-dcr
+---
+
+<div class="kicker">Backup · dynamic client registration</div>
+
+# From static clients to software statements
+
+<DcrExplain />
+
+<!--
+A question that comes up: do we really need an admin for every new client? Today, yes. Every client in our realm is written by hand, in the realm file. That's level one: static clients. The admin creates the client, and hands the ID and secret to the app.
+
+[click] Level two is dynamic client registration, RFC 7591. The app finds the registration endpoint in discovery, and sends its own metadata: its name, its grant types, its redirect URIs. Keycloak creates the client and answers with a client ID, a secret, and a registration access token.
+
+[click] But who is allowed to do that? If the endpoint were open, anyone could create clients in our realm. So Keycloak refuses anonymous requests: the Trusted Hosts policy answers 403. Instead, an admin creates an initial access token. It's a one-time ticket, for example one use, valid five minutes, and it's handed to the app out of band.
+
+[click] Registration policies then limit what a new client may ask for: which scopes, which protocol mappers, how many clients. In our realm, a new client can't ask for the reports scope. And roles are never part of it. Roles stay an admin decision.
+
+[click] Level four: the app manages its own client, RFC 7592. With its registration access token it can read, update and delete its registration, without an admin. Every update returns a new token, and the old one stops working.
+
+[click] Level five is the advanced case: a software statement. Instead of an admin's ticket, a publisher the server trusts signs the app's metadata as a JWT. The server checks the signature, and the signed values win. That's how Open Banking does it: no admin step per app.
+
+[click] And here's what we found: Keycloak 26.7 doesn't support it. It rejects the field with a 400, before any policy runs. So the check has to happen in front of Keycloak, in a small registration service. That's our next step.
+-->
+
+---
+clicks: 9
+routeAlias: b-dcr-demo
+---
+
+<div class="kicker">Backup · dynamic client registration · demo</div>
+
+# make demo-dcr: nine checks on the cluster
+
+<DcrDemo />
+
+<!--
+This is the demo script for dynamic client registration. It runs nine checks against the cluster, and it cleans up after itself.
+
+[click] One: the app finds the registration endpoint in discovery, like the token endpoint.
+
+[click] Two: it tries to register without any token. Keycloak's Trusted Hosts policy answers 403.
+
+[click] Three: an admin creates an initial access token: one use, five minutes. Look at the algorithm: HS512. It's signed with the realm's HMAC key, which isn't in the JWKS, so Istio can't verify it. We turned off the gateway's JWT check on this one route, and Keycloak checks the token itself.
+
+[click] Four: the app registers with that token, and gets 201: its client ID, its secret, and a registration access token.
+
+[click] Five: the same token again gives 401. It was good for one client, and it's spent.
+
+[click] Six: with a new token, the app asks for the reports scope. The Allowed Client Scopes policy says no: 403.
+
+[click] Seven: the new client gets a token with client credentials. The audience is spring-api, but it has no roles. So the public endpoint answers 200, and /api/user answers 403. Registering doesn't make a client authorized. The mesh still checks the roles.
+
+[click] Eight: the app manages its own client with its registration access token: read, rename, delete. After the rename, the old token gets 401.
+
+[click] Nine: we send a software statement, and Keycloak answers 400: unrecognized field. That confirms what we saw on the previous slide.
+-->

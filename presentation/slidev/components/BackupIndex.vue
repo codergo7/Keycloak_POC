@@ -6,7 +6,7 @@ import { useNav } from '@slidev/client'
 const { slides } = useNav()
 
 const groups = [
-  { t: 'Requests through Envoy', cls: 'blue', items: [
+  { t: 'Requests through Envoy', cls: 'blue', col: 1, items: [
     { a: 'b-claims', l: 'Every endpoint and the claim it needs' },
     { a: 'b-six', l: 'Six requests, where each one stops' },
     { a: 'b-filters', l: 'From Istio YAML to envoy.filters.http.*' },
@@ -14,7 +14,7 @@ const groups = [
     { a: 'b-rbac', l: 'How an AuthorizationPolicy decides' },
     { a: 'b-debug', l: 'How to debug a 401 or 403' },
   ] },
-  { t: 'Browser access and security', cls: 'orange', items: [
+  { t: 'Browser access and security', cls: 'orange', col: 2, items: [
     { a: 'b-login', l: 'Who talks to Keycloak during login?' },
     { a: 'b-recap', l: 'What the browser sees, and what it never sees' },
     { a: 'b-spoof', l: 'Can someone fake who they are?' },
@@ -23,18 +23,22 @@ const groups = [
     { a: 'b-headers', l: 'Every sensitive header, hop by hop' },
     { a: 'b-db', l: 'Who can reach the database?' },
   ] },
-  { t: 'Tokens and sessions', cls: 'green', items: [
+  { t: 'Tokens and sessions', cls: 'green', col: 1, items: [
     { a: 'b-lifetimes', l: 'Token, session and cookie lifetimes' },
     { a: 'b-limits', l: 'Keycloak session limits: idle and max' },
     { a: 'b-logout', l: 'What does signing out really end?' },
     { a: 'b-kcdown', l: 'What if Keycloak goes down?' },
     { a: 'b-jwks', l: 'Where do the keys come from?' },
   ] },
-  { t: 'Design questions', cls: 'navy', items: [
+  { t: 'Design questions', cls: 'navy', col: 2, items: [
     { a: 'b-grow', l: 'Adding a new API in four steps' },
     { a: 'b-audience', l: 'Audience and scopes: likely questions' },
     { a: 'b-s2s', l: 'One service calling another' },
     { a: 'b-lessons', l: 'Six issues we found' },
+  ] },
+  { t: 'Dynamic client registration', cls: 'violet', col: 1, items: [
+    { a: 'b-dcr', l: 'From static clients to software statements' },
+    { a: 'b-dcr-demo', l: 'make demo-dcr: nine checks' },
   ] },
 ]
 function no(alias: string) {
@@ -44,21 +48,24 @@ function no(alias: string) {
 
 <template>
   <div class="bi">
-    <div v-for="g in groups" :key="g.t" class="grp" :class="g.cls">
-      <div class="gt">{{ g.t }}</div>
-      <Link v-for="i in g.items" :key="i.a" :to="i.a" class="it">
-        <span class="no">{{ no(i.a) }}</span><span class="lb">{{ i.l }}</span><span class="go">→</span>
-      </Link>
+    <div v-for="c in [1, 2]" :key="c" class="col">
+      <div v-for="g in groups.filter(x => x.col === c)" :key="g.t" class="grp" :class="g.cls">
+        <div class="gt">{{ g.t }}</div>
+        <Link v-for="i in g.items" :key="i.a" :to="i.a" class="it">
+          <span class="no">{{ no(i.a) }}</span><span class="lb">{{ i.l }}</span><span class="go">→</span>
+        </Link>
+      </div>
     </div>
   </div>
 </template>
 
 <style scoped>
-.bi { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; margin-top: 0.8rem; }
-.grp { background: #fff; border: 1px solid #e6eaf2; border-radius: 12px; padding: 0.6rem 0.75rem 0.5rem; border-top: 3px solid var(--c); }
-.grp.blue { --c: #2459c9; } .grp.orange { --c: #c2570c; } .grp.green { --c: #1f8a5b; } .grp.navy { --c: #14213d; }
-.gt { font: 700 0.6rem 'JetBrains Mono', monospace; text-transform: uppercase; letter-spacing: 0.08em; color: var(--c); margin-bottom: 0.3rem; }
-.it { display: flex; align-items: center; gap: 0.55rem; padding: 0.2rem 0.35rem; border-radius: 6px; color: #1b2433 !important; text-decoration: none !important; border: none !important; font-size: 0.78rem; transition: background 0.2s; }
+.bi { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; margin-top: 0.6rem; align-items: start; }
+.col { display: flex; flex-direction: column; gap: 0.55rem; }
+.grp { background: #fff; border: 1px solid #e6eaf2; border-radius: 12px; padding: 0.45rem 0.75rem 0.35rem; border-top: 3px solid var(--c); }
+.grp.blue { --c: #2459c9; } .grp.orange { --c: #c2570c; } .grp.green { --c: #1f8a5b; } .grp.navy { --c: #14213d; } .grp.violet { --c: #7b3fbf; }
+.gt { font: 700 0.6rem 'JetBrains Mono', monospace; text-transform: uppercase; letter-spacing: 0.08em; color: var(--c); margin-bottom: 0.15rem; }
+.it { display: flex; align-items: center; gap: 0.55rem; padding: 0.12rem 0.35rem; border-radius: 6px; color: #1b2433 !important; text-decoration: none !important; border: none !important; font-size: 0.78rem; transition: background 0.2s; }
 .it:hover { background: #eef2fa; }
 .no { flex: none; min-width: 1.5rem; text-align: center; font: 700 0.62rem 'JetBrains Mono', monospace; color: #fff; background: var(--c); border-radius: 5px; padding: 0.1rem 0.25rem; }
 .lb { flex: 1; }

@@ -31,8 +31,33 @@ spec:
     - keycloak.localhost
   gateways:
     - istio-system/poc-gateway
+  # x-forwarded-port: the gateway sends X-Forwarded-Proto but no port, so with
+  # --proxy-headers=xforwarded Keycloak assumed port 80 for the backchannel URLs in
+  # discovery (token_endpoint, jwks_uri, registration_endpoint) and for
+  # registration_client_uri. Setting the port keeps them on :8080, like the issuer.
   http:
-    - route:
+    # Dynamic client registration (RFC 7591/7592). A named route, so the EnvoyFilter
+    # k8s/istio/ingress-client-registration.yaml can turn off the gateway's jwt_authn
+    # here: the initial and registration access tokens are HS512 and Keycloak checks
+    # them itself. See doc/dynamic-client-registration.md.
+    - name: keycloak-client-registration
+      match:
+        - uri:
+            prefix: /realms/demo/clients-registrations/
+      headers:
+        request:
+          set:
+            x-forwarded-port: "8080"
+      route:
+        - destination:
+            host: keycloak.identity.svc.cluster.local
+            port:
+              number: 8080
+    - headers:
+        request:
+          set:
+            x-forwarded-port: "8080"
+      route:
         - destination:
             host: keycloak.identity.svc.cluster.local
             port:

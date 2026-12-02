@@ -47,6 +47,7 @@ More detail:
 - `doc/istio-request-flow.md`: every Envoy filter, in order, at the gateway and in the sidecars
 - `doc/request-authentication-scenarios.md`: what RequestAuthentication does and does not do, scenario by scenario
 - `doc/auth-code-flow.md`: the browser login (authorization code flow) step by step
+- `doc/dynamic-client-registration.md`: apps registering their own clients, with and without a software statement
 - `presentation/slidev/`: the talk (Slidev), with speaker notes and backup slides
 
 ## Requirements
@@ -83,6 +84,7 @@ Modern browsers resolve `*.localhost` to loopback. For CLI examples the Makefile
 ```bash
 make smoke
 make demo-api          # guided API access demo, seven steps: why, command and result per check (AUTO=1: no pauses)
+make demo-dcr          # guided dynamic client registration demo, nine steps (AUTO=1: no pauses)
 ```
 
 After the laptop sleeps, requests can fail with 503 (expired workload certificates): run `make wake`.
@@ -233,6 +235,21 @@ curl -s -H 'Host: keycloak.localhost' \
   http://localhost:8080/realms/demo/protocol/openid-connect/token/introspect | jq .
 ```
 
+Dynamic client registration (RFC 7591): an admin creates a one-time initial access token,
+the app registers itself with it. `make demo-dcr` runs the whole flow; background in
+`doc/dynamic-client-registration.md`.
+
+```bash
+KC=http://keycloak.localhost:8080
+ADMIN="$(curl -s -d client_id=admin-cli -d username=admin -d password=admin -d grant_type=password \
+  $KC/realms/master/protocol/openid-connect/token | jq -r .access_token)"
+IAT="$(curl -s -H "Authorization: Bearer $ADMIN" -H 'Content-Type: application/json' \
+  -d '{"expiration":300,"count":1}' $KC/admin/realms/demo/clients-initial-access | jq -r .token)"
+curl -s -H "Authorization: Bearer $IAT" -H 'Content-Type: application/json' \
+  -d '{"client_name":"my-app","grant_types":["client_credentials"]}' \
+  $KC/realms/demo/clients-registrations/openid-connect | jq .
+```
+
 Logout, refresh tokens, offline tokens, consent, required actions, OTP/WebAuthn,
 identity brokering, LDAP federation, fine-grained admin permissions, authorization
 services (UMA), token exchange and client policies are good next labs.
@@ -343,8 +360,9 @@ istioctl proxy-config clusters deploy/spring-app.spring-api
 21. Token exchange
 22. Fine-grained admin permissions
 23. Client policies/profiles
-24. Events/audit
-25. Keycloak HA and database behavior
+24. Dynamic client registration and software statements
+25. Events/audit
+26. Keycloak HA and database behavior
 
 ## Reset
 

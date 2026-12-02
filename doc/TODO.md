@@ -63,3 +63,23 @@ path by an ALLOW rule, or serving the JWKS another way. Decide before applying S
 - [ ] From a pod in `default` (no sidecar): `curl http://keycloak.identity.svc.cluster.local:8080/realms/demo` fails
 - [ ] From spring-app: the same curl gets 403 RBAC, while `api.localhost` calls still get 200
 - [ ] Rollback if needed: `kubectl delete -f` both new files, then `make wake`
+
+## 2. Dynamic client registration with a software statement
+
+Goal: an app can register itself by presenting a software statement (a JWT signed by a trusted
+publisher) instead of an initial access token from an admin. Registration without a statement is
+done (`make demo-dcr`, `doc/dynamic-client-registration.md`). Keycloak 26.7 rejects the
+`software_statement` field with 400, so the check has to happen in front of Keycloak.
+
+### Steps
+
+- [ ] Script `scripts/sign-software-statement.sh`: create a publisher key pair (openssl) and sign a statement with `iss`, `software_id`, `client_name`, `redirect_uris`, `grant_types`, `exp`
+- [ ] Choose: a registration service in the mesh, or a Keycloak `ClientRegistrationProvider` extension (see the doc)
+- [ ] Service option: verify the signature and `iss` against the trusted public key (ConfigMap), reject unknown fields, override the request with the signed values, register in Keycloak with its own credentials
+- [ ] AuthorizationPolicy: block `/realms/demo/clients-registrations/*` at the gateway except for the registration service
+- [ ] Add steps to `scripts/demo-dcr.sh`: valid statement → 201, tampered statement → 400/401, statement from an unknown issuer → 401
+
+### How to verify
+
+- [ ] `AUTO=1 make demo-dcr`, `make smoke` and `AUTO=1 make demo-api` all pass
+- [ ] A `redirect_uri` that isn't in the signed statement is refused

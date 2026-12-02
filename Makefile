@@ -7,7 +7,7 @@ APP_IMAGE ?= iam-poc-app:dev
 REPORTS_IMAGE ?= iam-poc-reports:dev
 
 .PHONY: help prereqs cluster istio namespaces build load deploy wait up status \
-        token-alice token-bob token-bob-reports token-admin decode smoke demo-api demo-door2 browser keycloak logs \
+        token-alice token-bob token-bob-reports token-admin decode smoke demo-api demo-dcr demo-door2 browser keycloak logs \
         logs-kc logs-proxy logs-app logs-reports shell-app restart wake clean reset
 
 help:
@@ -15,6 +15,7 @@ help:
 	@echo "  make up            Create Kind + Istio + Keycloak + oauth2-proxy + app"
 	@echo "  make smoke         Run API/JWT/RBAC smoke tests"
 	@echo "  make demo-api      Guided live demo of API access, seven steps (AUTO=1: no pauses)"
+	@echo "  make demo-dcr      Guided demo of dynamic client registration (AUTO=1: no pauses)"
 	@echo "  make token-alice   Print Alice access token"
 	@echo "  make token-bob-reports  Print Bob access token with scope=reports (aud reports-api)"
 	@echo "  make show-claims-bob-reports  Decode it: aud has spring-api and reports-api"
@@ -52,6 +53,7 @@ istio: cluster
 	ISTIO_VERSION="$(ISTIO_VERSION)" ./scripts/install-istio.sh
 	kubectl apply -f k8s/istio/istio-cm.yaml
 	kubectl apply -f k8s/istio/ingress-authorization.yaml
+	kubectl apply -f k8s/istio/ingress-client-registration.yaml
 #	kubectl apply -f k8s/istio/ingress-remove-sensitive-headers.yaml
 	
 
@@ -131,6 +133,9 @@ smoke:
 
 demo-api:
 	@AUTO="$(AUTO)" ./scripts/demo-api.sh
+
+demo-dcr:
+	@AUTO="$(AUTO)" ./scripts/demo-dcr.sh
 
 demo-door2: demo-api   # old name, kept as an alias
 
