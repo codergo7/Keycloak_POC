@@ -1,0 +1,61 @@
+# The "corp" directory: plays a company LDAP outside the cluster.
+# Runs as the Docker container corp-ldap on the kind network (make ldap).
+# Passwords are the user names (carol/carol, dave/dave); keycloak's is "keycloak".
+
+dn: dc=corp,dc=example
+objectClass: top
+objectClass: dcObject
+objectClass: organization
+o: Corp Example
+dc: corp
+
+dn: ou=people,dc=corp,dc=example
+objectClass: organizationalUnit
+ou: people
+
+dn: ou=groups,dc=corp,dc=example
+objectClass: organizationalUnit
+ou: groups
+
+dn: ou=services,dc=corp,dc=example
+objectClass: organizationalUnit
+ou: services
+
+# Keycloak's bind account: may read users and groups, never passwords (see the ACL
+# in ldap/entrypoint.sh).
+dn: cn=keycloak,ou=services,dc=corp,dc=example
+objectClass: organizationalRole
+objectClass: simpleSecurityObject
+cn: keycloak
+description: Keycloak user federation, read only
+userPassword: {SSHA}5sZB4mt/fqFPOYkQsGQ0IkWsk/VdXUX/
+
+dn: uid=carol,ou=people,dc=corp,dc=example
+objectClass: inetOrgPerson
+uid: carol
+cn: Carol Corp
+givenName: Carol
+sn: Corp
+mail: carol@corp.example
+userPassword: {SSHA}A9e/9fejGkmb16WTrIuXpgvpouDEh5K5
+
+dn: uid=dave,ou=people,dc=corp,dc=example
+objectClass: inetOrgPerson
+uid: dave
+cn: Dave Corp
+givenName: Dave
+sn: Corp
+mail: dave@corp.example
+userPassword: {SSHA}KZJdh772ao+cdEPuIFt1rpUsr6v0Hcdg
+
+# Group names match the Keycloak groups, so the group mapper links them to
+# /engineering (realm role developer) and /finance (reports-api role viewer).
+dn: cn=engineering,ou=groups,dc=corp,dc=example
+objectClass: groupOfNames
+cn: engineering
+member: uid=carol,ou=people,dc=corp,dc=example
+
+dn: cn=finance,ou=groups,dc=corp,dc=example
+objectClass: groupOfNames
+cn: finance
+member: uid=dave,ou=people,dc=corp,dc=example

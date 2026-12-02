@@ -1,0 +1,53 @@
+# The "team" directory: an LDAP server inside the cluster (namespace directory,
+# with an Istio sidecar). Loaded from the ConfigMap team-ldap-ldif (make ldap).
+# Passwords are the user names (erin/erin, frank/frank); keycloak's is "keycloak".
+
+dn: dc=team,dc=example
+objectClass: top
+objectClass: dcObject
+objectClass: organization
+o: Team Example
+dc: team
+
+dn: ou=people,dc=team,dc=example
+objectClass: organizationalUnit
+ou: people
+
+dn: ou=groups,dc=team,dc=example
+objectClass: organizationalUnit
+ou: groups
+
+dn: ou=services,dc=team,dc=example
+objectClass: organizationalUnit
+ou: services
+
+dn: cn=keycloak,ou=services,dc=team,dc=example
+objectClass: organizationalRole
+objectClass: simpleSecurityObject
+cn: keycloak
+description: Keycloak user federation, read only
+userPassword: {SSHA}5sZB4mt/fqFPOYkQsGQ0IkWsk/VdXUX/
+
+dn: uid=erin,ou=people,dc=team,dc=example
+objectClass: inetOrgPerson
+uid: erin
+cn: Erin Team
+givenName: Erin
+sn: Team
+mail: erin@team.example
+userPassword: {SSHA}gPWaOWJMgtR0texibkxWbSndsnKcwh7A
+
+# frank is in no group: he only gets what every federated user gets.
+dn: uid=frank,ou=people,dc=team,dc=example
+objectClass: inetOrgPerson
+uid: frank
+cn: Frank Team
+givenName: Frank
+sn: Team
+mail: frank@team.example
+userPassword: {SSHA}8RwwOGZEgS00XUq23AIc9yT3BJ9Ssw/L
+
+dn: cn=engineering,ou=groups,dc=team,dc=example
+objectClass: groupOfNames
+cn: engineering
+member: uid=erin,ou=people,dc=team,dc=example

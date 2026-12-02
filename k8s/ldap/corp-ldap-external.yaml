@@ -1,0 +1,37 @@
+# The "corp" directory lives OUTSIDE the cluster: the Docker container corp-ldap on
+# the kind network, like a company LDAP server next to the cluster.
+#
+# A Service without a selector gives it a stable name inside the cluster:
+#   ldap://corp-ldap.identity.svc.cluster.local:389
+# and the EndpointSlice says where it really is. `make ldap` replaces CORP_LDAP_IP
+# with the container's IP (docker inspect). In a company this would be the LDAP
+# server's IP, or use an ExternalName Service if the cluster's DNS resolves its name.
+#
+# Istio sees this Service in its registry. The endpoint has no sidecar, so Keycloak's
+# sidecar sends plain TCP: unlike the in-cluster directory, nothing encrypts this hop.
+# In production use LDAPS (ldaps://, port 636) or StartTLS.
+apiVersion: v1
+kind: Service
+metadata:
+  name: corp-ldap
+  namespace: identity
+spec:
+  ports:
+    - name: tcp-ldap
+      port: 389
+      targetPort: 389
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  name: corp-ldap-1
+  namespace: identity
+  labels:
+    kubernetes.io/service-name: corp-ldap
+addressType: IPv4
+ports:
+  - name: tcp-ldap
+    port: 389
+    protocol: TCP
+endpoints:
+  - addresses: ["CORP_LDAP_IP"]

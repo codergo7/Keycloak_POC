@@ -1,0 +1,110 @@
+# The "team" directory: an LDAP server inside the cluster, in the mesh.
+# Keycloak reaches it as ldap://team-ldap.directory.svc.cluster.local:389.
+# The LDIF (ldap/ldif/team.ldif) comes from the ConfigMap team-ldap-ldif, which
+# `make ldap` creates from the file. See doc/ldap-federation.md.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: directory
+  labels:
+    istio-injection: enabled
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: team-ldap-admin
+  namespace: directory
+type: Opaque
+stringData:
+  LDAP_ADMIN_PASSWORD: admin
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: team-ldap
+  namespace: directory
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: team-ldap
+  namespace: directory
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: team-ldap
+  template:
+    metadata:
+      labels:
+        app: team-ldap
+    spec:
+      serviceAccountName: team-ldap
+      containers:
+        - name: openldap
+          image: iam-poc-ldap:dev
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: LDAP_SUFFIX
+              value: dc=team,dc=example
+          envFrom:
+            - secretRef:
+                name: team-ldap-admin
+          ports:
+            - name: tcp-ldap
+              containerPort: 389
+          readinessProbe:
+            tcpSocket:
+              port: 389
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { memory: 64Mi }
+          volumeMounts:
+            - name: ldif
+              mountPath: /ldif
+            # emptyDir: the directory is reloaded from the LDIF when the pod restarts
+            - name: data
+              mountPath: /var/lib/openldap/openldap-data
+      volumes:
+        - name: ldif
+          configMap:
+            name: team-ldap-ldif
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: team-ldap
+  namespace: directory
+spec:
+  selector:
+    app: team-ldap
+  ports:
+    # The tcp- prefix tells Istio this is plain TCP (LDAP), not HTTP.
+    - name: tcp-ldap
+      port: 389
+      targetPort: 389
+---
+# Only Keycloak may connect, like Postgres (k8s/keycloak/postgres-authorization.yaml).
+# Inside the mesh the sidecars encrypt LDAP with mTLS for free; the principal comes
+# from Keycloak's mTLS certificate. A pod with another service account, or a caller
+# outside the mesh (plaintext, no principal), is refused by Envoy's network rbac filter.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: team-ldap-allow-keycloak
+  namespace: directory
+spec:
+  selector:
+    matchLabels:
+      app: team-ldap
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: ["cluster.local/ns/identity/sa/keycloak"]
+      to:
+        - operation:
+            ports: ["389"]

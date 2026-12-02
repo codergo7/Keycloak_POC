@@ -48,6 +48,7 @@ More detail:
 - `doc/request-authentication-scenarios.md`: what RequestAuthentication does and does not do, scenario by scenario
 - `doc/auth-code-flow.md`: the browser login (authorization code flow) step by step
 - `doc/dynamic-client-registration.md`: apps registering their own clients, with and without a software statement
+- `doc/ldap-federation.md`: users from LDAP directories, one outside and one inside the cluster
 - `presentation/slidev/`: the talk (Slidev), with speaker notes and backup slides
 
 ## Requirements
@@ -85,6 +86,8 @@ Modern browsers resolve `*.localhost` to loopback. For CLI examples the Makefile
 make smoke
 make demo-api          # guided API access demo, seven steps: why, command and result per check (AUTO=1: no pauses)
 make demo-dcr          # guided dynamic client registration demo, nine steps (AUTO=1: no pauses)
+make ldap              # optional: add two LDAP directories (outside and inside the cluster)
+make demo-ldap         # guided LDAP federation demo, nine steps (AUTO=1: no pauses)
 ```
 
 After the laptop sleeps, requests can fail with 503 (expired workload certificates): run `make wake`.
@@ -355,7 +358,7 @@ istioctl proxy-config clusters deploy/spring-app.spring-api
 16. Token introspection and revocation
 17. Key rotation/JWKS behavior
 18. Identity brokering with a second Keycloak realm
-19. LDAP federation
+19. LDAP federation (`make ldap`, `make demo-ldap`, `doc/ldap-federation.md`)
 20. Authorization Services / UMA
 21. Token exchange
 22. Fine-grained admin permissions

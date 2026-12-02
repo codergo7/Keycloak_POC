@@ -36,9 +36,15 @@ const groups = [
     { a: 'b-s2s', l: 'One service calling another' },
     { a: 'b-lessons', l: 'Six issues we found' },
   ] },
-  { t: 'Dynamic client registration', cls: 'violet', col: 1, items: [
+  { t: 'Dynamic client registration', cls: 'violet', col: 3, items: [
     { a: 'b-dcr', l: 'From static clients to software statements' },
     { a: 'b-dcr-demo', l: 'make demo-dcr: nine checks' },
+  ] },
+  { t: 'LDAP federation', cls: 'teal', col: 3, items: [
+    { a: 'b-ldap', l: 'LDAP in five minutes' },
+    { a: 'b-ldap-login', l: 'What Keycloak does when carol logs in' },
+    { a: 'b-ldap-where', l: 'Inside the cluster, or outside it' },
+    { a: 'b-ldap-demo', l: 'make demo-ldap: nine steps' },
   ] },
 ]
 function no(alias: string) {
@@ -48,7 +54,7 @@ function no(alias: string) {
 
 <template>
   <div class="bi">
-    <div v-for="c in [1, 2]" :key="c" class="col">
+    <div v-for="c in [1, 2, 3]" :key="c" class="col">
       <div v-for="g in groups.filter(x => x.col === c)" :key="g.t" class="grp" :class="g.cls">
         <div class="gt">{{ g.t }}</div>
         <Link v-for="i in g.items" :key="i.a" :to="i.a" class="it">
@@ -60,12 +66,12 @@ function no(alias: string) {
 </template>
 
 <style scoped>
-.bi { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; margin-top: 0.6rem; align-items: start; }
+.bi { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.7rem; margin-top: 0.6rem; align-items: start; }
 .col { display: flex; flex-direction: column; gap: 0.55rem; }
 .grp { background: #fff; border: 1px solid #e6eaf2; border-radius: 12px; padding: 0.45rem 0.75rem 0.35rem; border-top: 3px solid var(--c); }
-.grp.blue { --c: #2459c9; } .grp.orange { --c: #c2570c; } .grp.green { --c: #1f8a5b; } .grp.navy { --c: #14213d; } .grp.violet { --c: #7b3fbf; }
+.grp.blue { --c: #2459c9; } .grp.orange { --c: #c2570c; } .grp.green { --c: #1f8a5b; } .grp.navy { --c: #14213d; } .grp.violet { --c: #7b3fbf; } .grp.teal { --c: #0e7c86; }
 .gt { font: 700 0.6rem 'JetBrains Mono', monospace; text-transform: uppercase; letter-spacing: 0.08em; color: var(--c); margin-bottom: 0.15rem; }
-.it { display: flex; align-items: center; gap: 0.55rem; padding: 0.12rem 0.35rem; border-radius: 6px; color: #1b2433 !important; text-decoration: none !important; border: none !important; font-size: 0.78rem; transition: background 0.2s; }
+.it { display: flex; align-items: center; gap: 0.55rem; padding: 0.12rem 0.35rem; border-radius: 6px; color: #1b2433 !important; text-decoration: none !important; border: none !important; font-size: 0.72rem; transition: background 0.2s; }
 .it:hover { background: #eef2fa; }
 .no { flex: none; min-width: 1.5rem; text-align: center; font: 700 0.62rem 'JetBrains Mono', monospace; color: #fff; background: var(--c); border-radius: 5px; padding: 0.1rem 0.25rem; }
 .lb { flex: 1; }

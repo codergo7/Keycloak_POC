@@ -1777,3 +1777,119 @@ This is the demo script for dynamic client registration. It runs nine checks aga
 
 [click] Nine: we send a software statement, and Keycloak answers 400: unrecognized field. That confirms what we saw on the previous slide.
 -->
+
+---
+clicks: 5
+routeAlias: b-ldap
+---
+
+<div class="kicker">Backup · LDAP federation</div>
+
+# LDAP in five minutes
+
+<LdapBasics />
+
+<!--
+Many companies already keep their users in a directory: Active Directory, OpenLDAP, FreeIPA. So the question comes up: can Keycloak use it? Yes. First, the basics of LDAP.
+
+An LDAP directory is a tree. This is the one from our lab: the corp directory. At the top is the root, dc equals corp, dc equals example.
+
+[click] Under it are organizational units, like folders: one for people, one for groups, one for service accounts.
+
+[click] Then the entries. carol and dave are people, engineering and finance are groups, and keycloak is the account Keycloak uses to read the directory. On the right is carol's entry: a list of attributes. Her object class, inetOrgPerson, says which attributes she has: uid, name, mail, and a password hash.
+
+[click] Every entry has a DN, a distinguished name. You read it from the entry up to the root: uid equals carol, then her parent, ou equals people, then the root. It's unique in the directory.
+
+[click] Groups list their members by DN. So to find carol's groups, you search for groups where member equals her DN.
+
+[click] And Keycloak needs just two operations. Bind means: log in to the directory with a DN and a password. That's how Keycloak checks a password: it binds as carol. Search means: a base, a scope and a filter. And the access rules decide who sees what. Here, anonymous users see nothing, and Keycloak's account can read users and groups, but never a password.
+-->
+
+---
+clicks: 7
+routeAlias: b-ldap-login
+---
+
+<div class="kicker">Backup · LDAP federation · login</div>
+
+# What Keycloak does when carol logs in
+
+<LdapLogin />
+
+<!--
+Here's one real login, as the LDAP server logged it.
+
+[click] carol sends her username and password to Keycloak. She's not a local user, so Keycloak asks its LDAP providers, in priority order: first corp, then team.
+
+[click] Keycloak connects to the corp directory with its own bind account.
+
+[click] It searches for carol. On her first login, it searches by uid. After that, by entryUUID, the link it stored.
+
+[click] And now the important step: Keycloak binds again, but as carol, with the password she just typed. If LDAP says yes, the password is right. If it says no, error 49, Keycloak answers invalid_grant. Keycloak never sees a password hash.
+
+[click] Then it binds as itself again, and searches for the groups that have carol as a member: engineering.
+
+[click] The mappers turn that into a Keycloak user. uid becomes the username, mail the email. The LDAP group engineering links to our existing Keycloak group /engineering, which gives the developer role. And a hardcoded mapper gives every LDAP user the role user. Keycloak keeps a linked copy of carol, but no password.
+
+[click] So carol gets a normal token: groups /engineering, roles developer and user. The Spring sidecar lets her into /api/user and not /api/admin, exactly like alice. We didn't change anything in Istio.
+-->
+
+---
+clicks: 6
+routeAlias: b-ldap-where
+---
+
+<div class="kicker">Backup · LDAP federation · inside vs outside the cluster</div>
+
+# A directory inside the cluster, or outside it
+
+<LdapPlacement />
+
+<!--
+Where does the directory run? In our lab we have both. team-ldap is a pod inside the mesh, in its own namespace. corp-ldap is a container next to the cluster, like a company LDAP server.
+
+[click] Inside the mesh, both ends have a sidecar. So the LDAP traffic gets mutual TLS for free, without any LDAP configuration. And an AuthorizationPolicy allows only Keycloak's identity, just like our Postgres policy.
+
+[click] So when the Spring pod tries to connect, the connection is refused. LDAP is plain TCP, so Envoy's network rbac filter decides by identity and port.
+
+[click] Outside the cluster it's different. A Service without a selector gives the server a name inside the cluster, and an EndpointSlice says where it really is: the container's IP. Istio routes to it, but there's no sidecar at the other end, so this hop is plain LDAP.
+
+[click] And the Spring pod can connect too. Istio can't protect a server outside the mesh. Only the LDAP server's own access rules hide the data.
+
+[click] So in production, you do it yourself. Encrypt with LDAPS or StartTLS, and give Keycloak the CA. Restrict egress, for example with REGISTRY_ONLY and a ServiceEntry. Add a firewall on the LDAP side. And keep the bind password in a vault.
+
+[click] One more thing to plan for: the directory going down. We paused corp-ldap. carol's login failed with a 500, after about six seconds of timeouts. Even an unknown username failed, because Keycloak has to ask every provider. Local users and the other directory worked fine. And carol's existing token kept working at the API, because Istio only checks the signature. So: two LDAP servers, short timeouts, and monitoring.
+-->
+
+---
+clicks: 9
+routeAlias: b-ldap-demo
+---
+
+<div class="kicker">Backup · LDAP federation · demo</div>
+
+# make demo-ldap: nine steps on the cluster
+
+<LdapDemo />
+
+<!--
+This is the demo script for LDAP federation. Run make ldap first. It has nine steps and fifteen checks, and it cleans up after itself.
+
+[click] One: what Keycloak may read. As its bind account we see carol's entry, but not her password.
+
+[click] Two: the same search without logging in returns nothing. The access rules hide the whole directory.
+
+[click] Three: carol logs in. Her token has the group /engineering and the role developer, both from LDAP. Istio lets her into /api/user and not /api/admin. A wrong password gets invalid_grant.
+
+[click] Four: the LDAP log for that login. Bind as Keycloak, search carol, bind as carol, search her groups.
+
+[click] Five: Keycloak's copy of carol. It's linked to the corp provider, and her password credential points there too. Nothing is stored in Keycloak.
+
+[click] Six: the directory inside the cluster. erin is in engineering, so she's a developer. frank is in no group, so he only gets the user role.
+
+[click] Seven: who may connect. From the Spring pod, the inside directory refuses the connection. The outside directory accepts it; only its access rules hide the data.
+
+[click] Eight: we add dave to engineering in LDAP. His next token has the developer role. No change in Keycloak.
+
+[click] Nine: we pause the outside directory. carol can't log in anymore, but alice and erin can, and carol's earlier token still works at the API.
+-->

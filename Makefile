@@ -5,9 +5,10 @@ CLUSTER ?= iam-poc
 ISTIO_VERSION ?= 1.31.0
 APP_IMAGE ?= iam-poc-app:dev
 REPORTS_IMAGE ?= iam-poc-reports:dev
+LDAP_IMAGE ?= iam-poc-ldap:dev
 
 .PHONY: help prereqs cluster istio namespaces build load deploy wait up status \
-        token-alice token-bob token-bob-reports token-admin decode smoke demo-api demo-dcr demo-door2 browser keycloak logs \
+        token-alice token-bob token-bob-reports token-admin decode smoke demo-api demo-dcr demo-ldap ldap ldap-down demo-door2 browser keycloak logs \
         logs-kc logs-proxy logs-app logs-reports shell-app restart wake clean reset
 
 help:
@@ -16,6 +17,9 @@ help:
 	@echo "  make smoke         Run API/JWT/RBAC smoke tests"
 	@echo "  make demo-api      Guided live demo of API access, seven steps (AUTO=1: no pauses)"
 	@echo "  make demo-dcr      Guided demo of dynamic client registration (AUTO=1: no pauses)"
+	@echo "  make ldap          Add two LDAP directories (one outside, one inside the cluster) to Keycloak"
+	@echo "  make demo-ldap     Guided demo of LDAP user federation (after make ldap; AUTO=1: no pauses)"
+	@echo "  make ldap-down     Remove the LDAP lab (directories and Keycloak providers)"
 	@echo "  make token-alice   Print Alice access token"
 	@echo "  make token-bob-reports  Print Bob access token with scope=reports (aud reports-api)"
 	@echo "  make show-claims-bob-reports  Decode it: aud has spring-api and reports-api"
@@ -137,6 +141,20 @@ demo-api:
 demo-dcr:
 	@AUTO="$(AUTO)" ./scripts/demo-dcr.sh
 
+demo-ldap:
+	@AUTO="$(AUTO)" ./scripts/demo-ldap.sh
+
+# LDAP federation lab (doc/ldap-federation.md): build the OpenLDAP image, load it into
+# kind, start the corp directory outside the cluster and the team directory inside it,
+# and add both to realm demo as user federation providers.
+ldap:
+	docker build -t "$(LDAP_IMAGE)" ldap
+	kind load docker-image "$(LDAP_IMAGE)" --name "$(CLUSTER)"
+	LDAP_IMAGE="$(LDAP_IMAGE)" ./scripts/setup-ldap.sh
+
+ldap-down:
+	./scripts/setup-ldap.sh --down
+
 demo-door2: demo-api   # old name, kept as an alias
 
 browser:
@@ -181,6 +199,7 @@ wake:
 	kubectl -n identity rollout restart deploy/oauth2-proxy
 	kubectl -n spring-api rollout restart deploy/spring-app
 	kubectl -n reports-api rollout restart deploy/reports-api
+	-kubectl -n directory rollout restart deploy/team-ldap 2>/dev/null
 	kubectl -n identity rollout status deploy/oauth2-proxy --timeout=180s
 	kubectl -n spring-api rollout status deploy/spring-app --timeout=180s
 	kubectl -n reports-api rollout status deploy/reports-api --timeout=180s
@@ -188,6 +207,7 @@ wake:
 
 clean:
 	kind delete cluster --name "$(CLUSTER)"
+	docker rm -f corp-ldap >/dev/null 2>&1 || true
 
 reset: clean up
 
