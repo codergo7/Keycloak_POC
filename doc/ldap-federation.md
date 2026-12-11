@@ -1,3 +1,17 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 # LDAP user federation: a directory inside and outside the cluster
 
 Many companies already keep their users in a directory: Active Directory, OpenLDAP, FreeIPA.
