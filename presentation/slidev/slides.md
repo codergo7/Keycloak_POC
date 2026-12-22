@@ -1893,3 +1893,63 @@ This is the demo script for LDAP federation. Run make ldap first. It has nine st
 
 [click] Nine: we pause the outside directory. carol can't log in anymore, but alice and erin can, and carol's earlier token still works at the API.
 -->
+
+---
+clicks: 6
+routeAlias: b-userinfo
+---
+
+<div class="kicker">Backup · UserInfo endpoint</div>
+
+# Who is this user, right now?
+
+<UserinfoExplain />
+
+<!--
+After login, the client has two tokens. Both are copies of the user, made at the moment of login. The UserInfo endpoint is the third way to learn who the user is.
+
+[click] The client finds the URL in the discovery document. It sends a GET with the access token as a Bearer token. That's all. No client secret.
+
+[click] Keycloak does the normal token checks: signature and expiry. Then two checks that only Keycloak can do. Does the token have the openid scope? Without it, we get a 403. Is the user's session still alive? If not, a 401.
+
+[click] Then Keycloak loads the user again, from its database or from LDAP, and runs every mapper that has "Add to userinfo" switched on. The answer is plain JSON. Notice what is missing: no issuer, no audience, no expiry. It's an answer, not a token.
+
+[click] If a client needs to pass the answer on, Keycloak can sign it. Then it's a JWT, with the issuer and the client as audience, signed with the same realm key as the tokens.
+
+[click] So, three views of the same user. The ID token is for the client: proof of the login. The access token is for the APIs. Both are copies from login, and both are checked offline. UserInfo is for the client too, but it's live, and it needs Keycloak to be up.
+
+[click] The rule of thumb: the client asks UserInfo for the profile. The APIs check the access token. Don't call UserInfo on every API request: that's a network call to Keycloak each time.
+-->
+
+---
+clicks: 9
+routeAlias: b-userinfo-demo
+---
+
+<div class="kicker">Backup · UserInfo endpoint · demo</div>
+
+# make demo-userinfo: nine steps on the cluster
+
+<UserinfoDemo />
+
+<!--
+This is the demo script for the UserInfo endpoint. Nine steps, thirteen checks, and it undoes its changes at the end.
+
+[click] One: the discovery document tells the client where UserInfo is.
+
+[click] Two: alice sends her access token and gets her profile back: name, email, groups and roles. The sub is the same as in her ID token. A client should always check that.
+
+[click] Three: we compare the keys. The token has issuer, audience, expiry and more. UserInfo has none of them. It's not a token.
+
+[click] Four: three wrong requests. A token without the openid scope gets a 403 from Keycloak. No token at all gets a 401 from Keycloak. But a broken token gets a 401 from the gateway: Istio checks every Bearer token before Keycloak sees it.
+
+[click] Five: we add a mapper that only targets UserInfo. The claim support tier is in the UserInfo answer, but not in the token. This keeps tokens small.
+
+[click] Six: an admin changes alice's last name. Her old token still says Engineer. UserInfo says Architect, straight away.
+
+[click] Seven: the admin ends alice's sessions. UserInfo refuses her token: session not found. But the API still accepts the same token, because the sidecar only checks the signature and the expiry. Only an online check sees a logout.
+
+[click] Eight: a token from client credentials also works. The answer is about the service-account user of the client.
+
+[click] Nine: we switch on signed answers for cli-client. Now UserInfo returns a JWT, signed with a key from the realm's JWKS.
+-->

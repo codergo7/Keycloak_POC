@@ -46,6 +46,10 @@ const groups = [
     { a: 'b-ldap-where', l: 'Inside the cluster, or outside it' },
     { a: 'b-ldap-demo', l: 'make demo-ldap: nine steps' },
   ] },
+  { t: 'UserInfo endpoint', cls: 'rose', col: 3, items: [
+    { a: 'b-userinfo', l: 'Who is this user, right now?' },
+    { a: 'b-userinfo-demo', l: 'make demo-userinfo: nine steps' },
+  ] },
 ]
 function no(alias: string) {
   return slides.value.find(s => s.meta.slide?.frontmatter.routeAlias === alias)?.no ?? '?'
@@ -69,7 +73,7 @@ function no(alias: string) {
 .bi { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.7rem; margin-top: 0.6rem; align-items: start; }
 .col { display: flex; flex-direction: column; gap: 0.55rem; }
 .grp { background: #fff; border: 1px solid #e6eaf2; border-radius: 12px; padding: 0.45rem 0.75rem 0.35rem; border-top: 3px solid var(--c); }
-.grp.blue { --c: #2459c9; } .grp.orange { --c: #c2570c; } .grp.green { --c: #1f8a5b; } .grp.navy { --c: #14213d; } .grp.violet { --c: #7b3fbf; } .grp.teal { --c: #0e7c86; }
+.grp.blue { --c: #2459c9; } .grp.orange { --c: #c2570c; } .grp.green { --c: #1f8a5b; } .grp.navy { --c: #14213d; } .grp.violet { --c: #7b3fbf; } .grp.teal { --c: #0e7c86; } .grp.rose { --c: #b5179e; }
 .gt { font: 700 0.6rem 'JetBrains Mono', monospace; text-transform: uppercase; letter-spacing: 0.08em; color: var(--c); margin-bottom: 0.15rem; }
 .it { display: flex; align-items: center; gap: 0.55rem; padding: 0.12rem 0.35rem; border-radius: 6px; color: #1b2433 !important; text-decoration: none !important; border: none !important; font-size: 0.72rem; transition: background 0.2s; }
 .it:hover { background: #eef2fa; }

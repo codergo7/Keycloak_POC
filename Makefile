@@ -8,7 +8,7 @@ REPORTS_IMAGE ?= iam-poc-reports:dev
 LDAP_IMAGE ?= iam-poc-ldap:dev
 
 .PHONY: help prereqs cluster istio namespaces build load deploy wait up status \
-        token-alice token-bob token-bob-reports token-admin decode smoke demo-api demo-dcr demo-ldap ldap ldap-down demo-door2 browser keycloak logs \
+        token-alice token-bob token-bob-reports token-admin decode smoke demo-api demo-dcr demo-userinfo demo-ldap ldap ldap-down demo-door2 browser keycloak logs \
         logs-kc logs-proxy logs-app logs-reports shell-app restart wake clean reset
 
 help:
@@ -17,6 +17,7 @@ help:
 	@echo "  make smoke         Run API/JWT/RBAC smoke tests"
 	@echo "  make demo-api      Guided live demo of API access, seven steps (AUTO=1: no pauses)"
 	@echo "  make demo-dcr      Guided demo of dynamic client registration (AUTO=1: no pauses)"
+	@echo "  make demo-userinfo Guided demo of the OIDC UserInfo endpoint (AUTO=1: no pauses)"
 	@echo "  make ldap          Add two LDAP directories (one outside, one inside the cluster) to Keycloak"
 	@echo "  make demo-ldap     Guided demo of LDAP user federation (after make ldap; AUTO=1: no pauses)"
 	@echo "  make ldap-down     Remove the LDAP lab (directories and Keycloak providers)"
@@ -140,6 +141,9 @@ demo-api:
 
 demo-dcr:
 	@AUTO="$(AUTO)" ./scripts/demo-dcr.sh
+
+demo-userinfo:
+	@AUTO="$(AUTO)" ./scripts/demo-userinfo.sh
 
 demo-ldap:
 	@AUTO="$(AUTO)" ./scripts/demo-ldap.sh

@@ -49,6 +49,7 @@ More detail:
 - `doc/auth-code-flow.md`: the browser login (authorization code flow) step by step
 - `doc/dynamic-client-registration.md`: apps registering their own clients, with and without a software statement
 - `doc/ldap-federation.md`: users from LDAP directories, one outside and one inside the cluster
+- `doc/userinfo.md`: what the UserInfo endpoint returns, how Keycloak answers it, and when to use it
 - `presentation/slidev/`: the talk (Slidev), with speaker notes and backup slides
 
 ## Requirements
@@ -86,6 +87,7 @@ Modern browsers resolve `*.localhost` to loopback. For CLI examples the Makefile
 make smoke
 make demo-api          # guided API access demo, seven steps: why, command and result per check (AUTO=1: no pauses)
 make demo-dcr          # guided dynamic client registration demo, nine steps (AUTO=1: no pauses)
+make demo-userinfo     # guided UserInfo endpoint demo, nine steps (AUTO=1: no pauses)
 make ldap              # optional: add two LDAP directories (outside and inside the cluster)
 make demo-ldap         # guided LDAP federation demo, nine steps (AUTO=1: no pauses)
 ```
@@ -219,7 +221,7 @@ curl -s -H 'Host: keycloak.localhost' \
   http://localhost:8080/realms/demo/protocol/openid-connect/token | jq .
 ```
 
-UserInfo:
+UserInfo (the guided version is `make demo-userinfo`, background in `doc/userinfo.md`):
 
 ```bash
 TOKEN="$(make -s token-alice)"
